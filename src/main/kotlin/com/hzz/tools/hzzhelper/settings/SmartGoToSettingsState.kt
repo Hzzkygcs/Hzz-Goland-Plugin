@@ -12,6 +12,7 @@ import com.intellij.util.xmlb.XmlSerializerUtil
 )
 class SmartGoToSettingsState : PersistentStateComponent<SmartGoToSettingsState> {
     var implementationFilterRegex: String = ".*"
+    var implementationBlacklistRegex: String = "mock"
 
     override fun getState(): SmartGoToSettingsState {
         return this

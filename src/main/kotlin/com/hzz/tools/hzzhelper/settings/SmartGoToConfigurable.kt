@@ -9,19 +9,21 @@ import javax.swing.JPanel
 
 class SmartGoToConfigurable : Configurable {
     private var myMainPanel: JPanel? = null
-    private val myRegexTextField = JBTextField()
+    private val myWhitelistTextField = JBTextField()
+    private val myBlacklistTextField = JBTextField()
 
     override fun getDisplayName(): String {
         return "Hzz-helper Smart GoTo"
     }
 
     override fun getPreferredFocusedComponent(): JComponent {
-        return myRegexTextField
+        return myWhitelistTextField
     }
 
     override fun createComponent(): JComponent? {
         myMainPanel = FormBuilder.createFormBuilder()
-            .addLabeledComponent(JBLabel("Implementation Filter Regex: "), myRegexTextField, 1, false)
+            .addLabeledComponent(JBLabel("Implementation Whitelist Regex: "), myWhitelistTextField, 1, false)
+            .addLabeledComponent(JBLabel("Implementation Blacklist Regex: "), myBlacklistTextField, 1, false)
             .addComponentFillVertically(JPanel(), 0)
             .panel
         return myMainPanel
@@ -29,17 +31,20 @@ class SmartGoToConfigurable : Configurable {
 
     override fun isModified(): Boolean {
         val settings = SmartGoToSettingsState.getInstance()
-        return myRegexTextField.text != settings.implementationFilterRegex
+        return myWhitelistTextField.text != settings.implementationFilterRegex ||
+                myBlacklistTextField.text != settings.implementationBlacklistRegex
     }
 
     override fun apply() {
         val settings = SmartGoToSettingsState.getInstance()
-        settings.implementationFilterRegex = myRegexTextField.text
+        settings.implementationFilterRegex = myWhitelistTextField.text
+        settings.implementationBlacklistRegex = myBlacklistTextField.text
     }
 
     override fun reset() {
         val settings = SmartGoToSettingsState.getInstance()
-        myRegexTextField.text = settings.implementationFilterRegex
+        myWhitelistTextField.text = settings.implementationFilterRegex
+        myBlacklistTextField.text = settings.implementationBlacklistRegex
     }
 
     override fun disposeUIResources() {

@@ -44,8 +44,11 @@ class SmartGoToDeclarationAction : AnAction() {
         
         // Check if it's a method of an interface
         if (target is GoMethodSpec) {
-             val regexStr = SmartGoToSettingsState.getInstance().implementationFilterRegex
-             val regex = Regex(regexStr)
+             val whitelistRegexStr = SmartGoToSettingsState.getInstance().implementationFilterRegex
+             val blacklistRegexStr = SmartGoToSettingsState.getInstance().implementationBlacklistRegex
+             
+             val whitelistRegex = Regex(whitelistRegexStr)
+             val blacklistRegex = if (blacklistRegexStr.isNotBlank()) Regex(blacklistRegexStr) else null
 
              // Search for implementations
              val query = DefinitionsScopedSearch.search(target)
@@ -56,7 +59,17 @@ class SmartGoToDeclarationAction : AnAction() {
                  val navItem = impl as? NavigationItem
                  val implName = navItem?.presentation?.presentableText ?: impl.text
                  val containingFile = impl.containingFile?.name ?: ""
-                 regex.containsMatchIn(implName) || regex.containsMatchIn(containingFile)
+                 val filePath = impl.containingFile?.virtualFile?.path ?: ""
+                 
+                 val matchesWhitelist = whitelistRegex.containsMatchIn(implName) || whitelistRegex.containsMatchIn(containingFile)
+                 
+                 val matchesBlacklist = blacklistRegex != null && (
+                     blacklistRegex.containsMatchIn(implName) || 
+                     blacklistRegex.containsMatchIn(containingFile) ||
+                     blacklistRegex.containsMatchIn(filePath)
+                 )
+                 
+                 matchesWhitelist && !matchesBlacklist
              }
              
              if (filtered.isNotEmpty()) {
@@ -78,6 +91,6 @@ class SmartGoToDeclarationAction : AnAction() {
     }
 
     private fun showPopup(elements: Collection<PsiElement>, title: String, editor: com.intellij.openapi.editor.Editor) {
-        PsiTargetNavigator(elements).navigate(editor, title)
+        PsiTargetNavigator(elements.toList()).navigate(editor, title)
     }
 }
