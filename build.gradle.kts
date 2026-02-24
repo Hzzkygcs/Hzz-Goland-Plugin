@@ -17,9 +17,8 @@ repositories {
 // Read more: https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin.html
 dependencies {
     intellijPlatform {
-        intellijIdea("2025.2.4")
+        goland("2025.2.4")
         testFramework(org.jetbrains.intellij.platform.gradle.TestFrameworkType.Platform)
-
 
         // Add plugin dependencies for compilation here, example:
         // bundledPlugin("com.intellij.java")
@@ -43,6 +42,13 @@ tasks {
     withType<JavaCompile> {
         sourceCompatibility = "21"
         targetCompatibility = "21"
+    }
+
+    // Alias runIde to runGoland for convenience
+    register("runGoland") {
+        dependsOn("runIde")
+        group = "intellij platform"
+        description = "Runs the IDE (GoLand) with the plugin installed"
     }
 }
 
