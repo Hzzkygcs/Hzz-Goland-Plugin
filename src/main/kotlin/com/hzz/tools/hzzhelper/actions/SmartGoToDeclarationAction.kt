@@ -29,61 +29,55 @@ class SmartGoToDeclarationAction : AnAction() {
         // Find "Go to Declaration" targets
         val targets = GotoDeclarationAction.findAllTargetElements(project, editor, offset)
         
-        if (targets.isEmpty()) {
-            return
-        }
-
-        if (targets.size > 1) {
-            // Display popup if > 1
-            showPopup(targets.toList(), "Declarations or Usages", editor)
-            return
-        }
-
-        // Exactly 1 target
-        val target = targets[0]
-        
-        // Check if it's a method of an interface
-        if (target is GoMethodSpec) {
-             val whitelistRegexStr = SmartGoToSettingsState.getInstance().implementationFilterRegex
-             val blacklistRegexStr = SmartGoToSettingsState.getInstance().implementationBlacklistRegex
-             
-             val whitelistRegex = Regex(whitelistRegexStr)
-             val blacklistRegex = if (blacklistRegexStr.isNotBlank()) Regex(blacklistRegexStr) else null
-
-             // Search for implementations
-             val query = DefinitionsScopedSearch.search(target)
-             val implementations = query.findAll()
-             
-             // Filter
-             val filtered = implementations.filter { impl ->
-                 val navItem = impl as? NavigationItem
-                 val implName = navItem?.presentation?.presentableText ?: impl.text
-                 val containingFile = impl.containingFile?.name ?: ""
-                 val filePath = impl.containingFile?.virtualFile?.path ?: ""
+        if (targets.size == 1) {
+            // Exactly 1 target
+            val target = targets[0]
+            
+            // Check if it's a method of an interface
+            if (target is GoMethodSpec) {
+                 val whitelistRegexStr = SmartGoToSettingsState.getInstance().implementationFilterRegex
+                 val blacklistRegexStr = SmartGoToSettingsState.getInstance().implementationBlacklistRegex
                  
-                 val matchesWhitelist = whitelistRegex.containsMatchIn(implName) || whitelistRegex.containsMatchIn(containingFile)
+                 val whitelistRegex = Regex(whitelistRegexStr)
+                 val blacklistRegex = if (blacklistRegexStr.isNotBlank()) Regex(blacklistRegexStr) else null
+
+                 // Search for implementations
+                 val query = DefinitionsScopedSearch.search(target)
+                 val implementations = query.findAll()
                  
-                 val matchesBlacklist = blacklistRegex != null && (
-                     blacklistRegex.containsMatchIn(implName) || 
-                     blacklistRegex.containsMatchIn(containingFile) ||
-                     blacklistRegex.containsMatchIn(filePath)
-                 )
-                 
-                 matchesWhitelist && !matchesBlacklist
-             }
-             
-             if (filtered.isNotEmpty()) {
-                 if (filtered.size == 1) {
-                     navigate(filtered[0])
-                 } else {
-                     showPopup(filtered, "Implementations matching regex", editor)
+                 // Filter
+                 val filtered = implementations.filter { impl ->
+                     val navItem = impl as? NavigationItem
+                     val implName = navItem?.presentation?.presentableText ?: impl.text
+                     val containingFile = impl.containingFile?.name ?: ""
+                     val filePath = impl.containingFile?.virtualFile?.path ?: ""
+                     
+                     val matchesWhitelist = whitelistRegex.containsMatchIn(implName) || whitelistRegex.containsMatchIn(containingFile)
+                     
+                     val matchesBlacklist = blacklistRegex != null && (
+                         blacklistRegex.containsMatchIn(implName) || 
+                         blacklistRegex.containsMatchIn(containingFile) ||
+                         blacklistRegex.containsMatchIn(filePath)
+                     )
+                     
+                     matchesWhitelist && !matchesBlacklist
                  }
-                 return
-             }
+                 
+                 if (filtered.isNotEmpty()) {
+                     if (filtered.size == 1) {
+                         navigate(filtered[0])
+                     } else {
+                         showPopup(filtered, "Implementations matching regex", editor)
+                     }
+                     return
+                 }
+            }
         }
         
-        // Fallback: just navigate to the declaration
-        navigate(target)
+        // Fallback: Delegate entirely to the native "Go to Declaration or Usages" Action
+        val actionManager = com.intellij.openapi.actionSystem.ActionManager.getInstance()
+        val defaultAction = actionManager.getAction(com.intellij.openapi.actionSystem.IdeActions.ACTION_GOTO_DECLARATION)
+        defaultAction?.actionPerformed(e)
     }
 
     private fun navigate(element: PsiElement) {
