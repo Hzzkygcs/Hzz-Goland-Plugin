@@ -20,6 +20,7 @@
     <!-- Product and plugin compatibility requirements.
          Read more: https://plugins.jetbrains.com/docs/intellij/plugin-compatibility.html -->
     <depends>com.intellij.modules.platform</depends>
+    <depends>org.jetbrains.plugins.go</depends>
 
     <resource-bundle>messages.MyMessageBundle</resource-bundle>
     <!-- Extensions defined by the plugin.
@@ -27,5 +28,19 @@
     <extensions defaultExtensionNs="com.intellij">
         <toolWindow id="MyToolWindow" factoryClass="com.hzz.tools.hzzhelper.MyToolWindowFactory"
                     icon="AllIcons.Toolwindows.ToolWindowPalette"/>
+        <applicationService serviceImplementation="com.hzz.tools.hzzhelper.settings.SmartGoToSettingsState"/>
+        <applicationConfigurable parentId="tools"
+                                 instance="com.hzz.tools.hzzhelper.settings.SmartGoToConfigurable"
+                                 id="com.hzz.tools.hzzhelper.settings.SmartGoToConfigurable"
+                                 displayName="Hzz-helper Smart GoTo"/>
     </extensions>
+
+    <actions>
+        <action id="com.hzz.tools.hzzhelper.actions.SmartGoToDeclarationAction"
+                class="com.hzz.tools.hzzhelper.actions.SmartGoToDeclarationAction"
+                text="Go to Declaration, Implementation, or Usages"
+                description="Custom action for smart navigation">
+            <add-to-group group-id="GoToCodeGroup" anchor="after" relative-to-action="GotoImplementation"/>
+        </action>
+    </actions>
 </idea-plugin>
