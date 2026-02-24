@@ -2,13 +2,12 @@ package com.hzz.tools.hzzhelper.actions
 
 import com.goide.psi.GoMethodSpec
 import com.hzz.tools.hzzhelper.settings.SmartGoToSettingsState
+import com.intellij.codeInsight.navigation.PsiTargetNavigator
 import com.intellij.codeInsight.navigation.actions.GotoDeclarationAction
-import com.intellij.ide.util.DefaultPsiElementCellRenderer
 import com.intellij.navigation.NavigationItem
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.CommonDataKeys
-import com.intellij.openapi.ui.popup.JBPopupFactory
 import com.intellij.pom.Navigatable
 import com.intellij.psi.PsiElement
 import com.intellij.psi.search.searches.DefinitionsScopedSearch
@@ -36,7 +35,7 @@ class SmartGoToDeclarationAction : AnAction() {
 
         if (targets.size > 1) {
             // Display popup if > 1
-            showPopup(targets, "Declarations or Usages", editor)
+            showPopup(targets.toList(), "Declarations or Usages", editor)
             return
         }
 
@@ -58,7 +57,7 @@ class SmartGoToDeclarationAction : AnAction() {
                  val implName = navItem?.presentation?.presentableText ?: impl.text
                  val containingFile = impl.containingFile?.name ?: ""
                  regex.containsMatchIn(implName) || regex.containsMatchIn(containingFile)
-             }.toTypedArray()
+             }
              
              if (filtered.isNotEmpty()) {
                  if (filtered.size == 1) {
@@ -78,13 +77,7 @@ class SmartGoToDeclarationAction : AnAction() {
         (element as? Navigatable)?.navigate(true)
     }
 
-    private fun showPopup(elements: Array<PsiElement>, title: String, editor: com.intellij.openapi.editor.Editor) {
-        JBPopupFactory.getInstance()
-            .createPopupChooserBuilder(elements.toList())
-            .setRenderer(DefaultPsiElementCellRenderer())
-            .setTitle(title)
-            .setItemChosenCallback { selected -> navigate(selected) }
-            .createPopup()
-            .showInBestPositionFor(editor)
+    private fun showPopup(elements: Collection<PsiElement>, title: String, editor: com.intellij.openapi.editor.Editor) {
+        PsiTargetNavigator(elements).navigate(editor, title)
     }
 }
