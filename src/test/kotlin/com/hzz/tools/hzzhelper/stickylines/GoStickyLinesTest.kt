@@ -54,17 +54,17 @@ class GoStickyLinesTest : BasePlatformTestCase() {
         )
     }
 
-    fun testElseShowsNegatedConditions() {
+    fun testElseShowsOnlyNegatedConditions() {
         assertEquals(
-            listOf("func run(a, b int) {", "for i := range 10 {", "if a > b {", "NOT (a > b) && NOT (a == b)"),
+            listOf("func run(a, b int) {", "for i := range 10 {", "NOT (a > b) && NOT (a == b)"),
             pinnedAt(chain, "// in-else"),
         )
     }
 
     fun testMediumPriorityIsEvictedFirstAndGapIsMarked() {
         assertEquals(
-            listOf("func run(a, b int) {", "for i := range 10 {", "=NOT (a > b) && NOT (a == b)"),
-            pinnedAt(chain, "// in-else", limit = 3),
+            listOf("func run(a, b int) {", "for i := range 10 {", "=} else if a == b {"),
+            pinnedAt(chain, "// in-else-if", limit = 3),
         )
     }
 
@@ -74,6 +74,14 @@ class GoStickyLinesTest : BasePlatformTestCase() {
         assertEquals(
             listOf("func run(a int) {", "=if a > 4 {", "if a > 5 {", "if a > 6 {", "if a > 7 {"),
             pinnedAt(text, "// deep"),
+        )
+    }
+
+    fun testOutermostIsEvictedFirstAmongMediumPriority() {
+        val text = "package a\n\nfunc run(a, b int) {\nswitch a {\ncase 1:\nswitch b {\ncase 2:\n// deep\n$body\n}\n}\n}\n$tail"
+        assertEquals(
+            listOf("func run(a, b int) {", "=case 1:", "switch b {", "case 2:"),
+            pinnedAt(text, "// deep", limit = 4),
         )
     }
 

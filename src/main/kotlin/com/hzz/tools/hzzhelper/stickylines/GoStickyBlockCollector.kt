@@ -64,10 +64,10 @@ class GoStickyBlockCollector(private val document: Document) {
     }
 
     private fun addIfChain(root: GoIfStatement) {
-        // Two scopes on the same header: important inside its own body, less so in the other branches.
         add(root.startOffset, bodyEnd(root), StickyPriority.HIGH)
-        if (root.elseStatement != null) add(root.startOffset, root.endOffset, StickyPriority.MEDIUM)
 
+        // The first "if" stays, less important, through "else if" branches but not "else", which shows its condition.
+        var elseIfsEnd = root.endOffset
         val conditions = mutableListOf(conditionText(root))
         var elseBranch = root.elseStatement
         while (elseBranch != null) {
@@ -76,12 +76,14 @@ class GoStickyBlockCollector(private val document: Document) {
             if (elseIf == null) {
                 val negated = conditions.joinToString(" && ") { "NOT ($it)" }
                 add(start, elseBranch.endOffset, StickyPriority.HIGH, negated)
+                elseIfsEnd = start
             } else {
                 add(start, bodyEnd(elseIf), StickyPriority.HIGH)
                 conditions += conditionText(elseIf)
             }
             elseBranch = elseIf?.elseStatement
         }
+        add(root.startOffset, elseIfsEnd, StickyPriority.MEDIUM)
     }
 
     private fun addSwitch(switch: PsiElement, clauses: List<GoCaseClause>) {
