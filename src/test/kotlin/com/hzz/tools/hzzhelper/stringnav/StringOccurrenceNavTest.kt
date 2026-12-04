@@ -16,6 +16,7 @@ class StringOccurrenceNavTest : BasePlatformTestCase() {
     override fun tearDown() {
         try {
             navSettings.matchMode = StringMatchMode.EXACT
+            navSettings.rules = mutableListOf()
             goToSettings.implementationBlacklistRegex = "mock"
         } finally {
             super.tearDown()
@@ -49,6 +50,22 @@ class StringOccurrenceNavTest : BasePlatformTestCase() {
         assertEquals(listOf("b.go:4"), clickOn("\"say \\\"hel<caret>lo\\\"\\n\""))
     }
 
+    fun testCatchAllRuleFallsBackToOccurrences() {
+        addOthers()
+        myFixture.addFileToProject("big.go", "package a\n" + "// filler\n".repeat(2000))
+        addRule(".*")
+        assertEquals(listOf("b.go:3", "c.go:3"), clickOn("\"user<caret>_id\""))
+    }
+
+    fun testSpecificRuleStillWins() {
+        addOthers()
+        myFixture.addFileToProject("rule.go", "package a\n\nfunc ruleTarget() {}\n")
+        addRule("ruleTarget")
+        assertEmpty(clickOn("\"user<caret>_id\""))
+        val found = GotoDeclarationAction.findAllTargetElements(project, myFixture.editor, myFixture.caretOffset)
+        assertEquals(listOf("ruleTarget"), found.map { it.text })
+    }
+
     fun testImportKeepsNativeNavigation() {
         myFixture.addFileToProject("b.go", "package a\n\nvar b = \"fmt\"\n")
         myFixture.configureByText("a.go", "package a\n\nimport \"f<caret>mt\"\n")
@@ -78,6 +95,13 @@ class StringOccurrenceNavTest : BasePlatformTestCase() {
             XmlSerializer.serialize(navSettings), StringLiteralNavSettingsState::class.java
         )
         assertEquals(StringMatchMode.CONTAINS, restored.matchMode)
+    }
+
+    private fun addRule(targetRegex: String) {
+        navSettings.rules = mutableListOf(StringLiteralNavRule().apply {
+            sourceCondition.regex = ".*"
+            targetCondition.regex = targetRegex
+        })
     }
 
     private fun addOthers() {
