@@ -13,6 +13,7 @@ import com.intellij.util.xmlb.annotations.XCollection
 )
 class StringLiteralNavSettingsState : PersistentStateComponent<StringLiteralNavSettingsState> {
     var featureEnabled: Boolean = true
+    var matchMode: StringMatchMode = StringMatchMode.EXACT
 
     @XCollection(propertyElementName = "rules")
     var rules: MutableList<StringLiteralNavRule> = mutableListOf()

@@ -1,6 +1,7 @@
 package com.hzz.tools.hzzhelper.stringnav
 
 import com.goide.psi.GoStringLiteral
+import com.hzz.tools.hzzhelper.settings.SmartGoToSettingsState
 import com.intellij.codeInsight.navigation.actions.GotoDeclarationHandler
 import com.intellij.openapi.actionSystem.DataContext
 import com.intellij.openapi.application.ReadAction
@@ -10,6 +11,7 @@ import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiManager
+import com.intellij.psi.PsiPolyVariantReference
 import com.intellij.psi.util.PsiTreeUtil
 import java.nio.file.FileSystems
 import java.nio.file.Paths
@@ -48,7 +50,31 @@ class StringLiteralNavHandler : GotoDeclarationHandler {
         val deduped = results.distinctBy {
             (it.containingFile?.virtualFile?.path ?: "") + "@" + it.textOffset
         }
-        return if (deduped.isEmpty()) null else deduped.toTypedArray()
+        if (deduped.isNotEmpty()) return deduped.toTypedArray()
+
+        // Handler results override native navigation, so leave literals that already lead somewhere (e.g. file paths).
+        if (resolvesNatively(sourceElement.containingFile, offset)) return null
+
+        return StringOccurrenceSearch.find(stringPsi, state.matchMode, blacklistRegex())
+            .map { StringOccurrenceTarget(it) }
+            .takeIf { it.isNotEmpty() }
+            ?.toTypedArray()
+    }
+
+    private fun resolvesNatively(file: PsiFile, offset: Int): Boolean {
+        val reference = file.findReferenceAt(offset) ?: return false
+        return if (reference is PsiPolyVariantReference) reference.multiResolve(false).isNotEmpty()
+        else reference.resolve() != null
+    }
+
+    private fun blacklistRegex(): Regex? {
+        val pattern = SmartGoToSettingsState.getInstance().implementationBlacklistRegex
+        if (pattern.isBlank()) return null
+        return try {
+            Regex(pattern)
+        } catch (_: PatternSyntaxException) {
+            null
+        }
     }
 
     override fun getActionText(context: DataContext): String? = null

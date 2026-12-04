@@ -1,6 +1,7 @@
 package com.hzz.tools.hzzhelper.actions
 
 import com.goide.psi.GoMethodSpec
+import com.goide.psi.GoStringLiteral
 import com.hzz.tools.hzzhelper.settings.SmartGoToSettingsState
 import com.intellij.codeInsight.navigation.PsiTargetNavigator
 import com.intellij.codeInsight.navigation.actions.GotoDeclarationAction
@@ -11,6 +12,7 @@ import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.pom.Navigatable
 import com.intellij.psi.PsiElement
 import com.intellij.psi.search.searches.DefinitionsScopedSearch
+import com.intellij.psi.util.PsiTreeUtil
 
 class SmartGoToDeclarationAction : AnAction() {
 
@@ -26,8 +28,13 @@ class SmartGoToDeclarationAction : AnAction() {
         
         val offset = editor.caretModel.offset
         
+        // String literals are searched project-wide, so leave them to the native action, which runs off the EDT
+        val leaf = e.getData(CommonDataKeys.PSI_FILE)?.findElementAt(offset)
+        val onStringLiteral = PsiTreeUtil.getParentOfType(leaf, GoStringLiteral::class.java, false) != null
+
         // Find "Go to Declaration" targets
-        val targets = GotoDeclarationAction.findAllTargetElements(project, editor, offset)
+        val targets = if (onStringLiteral) PsiElement.EMPTY_ARRAY
+        else GotoDeclarationAction.findAllTargetElements(project, editor, offset)
         
         if (targets.size == 1) {
             // Exactly 1 target

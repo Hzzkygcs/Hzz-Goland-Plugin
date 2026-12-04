@@ -23,7 +23,7 @@ class SmartGoToConfigurable : Configurable {
     override fun createComponent(): JComponent? {
         myMainPanel = FormBuilder.createFormBuilder()
             .addLabeledComponent(JBLabel("Implementation Whitelist Regex: "), myWhitelistTextField, 1, false)
-            .addLabeledComponent(JBLabel("Implementation Blacklist Regex: "), myBlacklistTextField, 1, false)
+            .addLabeledComponent(JBLabel("Blacklist Regex (implementations and string literals): "), myBlacklistTextField, 1, false)
             .addComponentFillVertically(JPanel(), 0)
             .panel
         return myMainPanel

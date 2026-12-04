@@ -1,6 +1,7 @@
 package com.hzz.tools.hzzhelper.stringnav
 
 import com.intellij.openapi.options.Configurable
+import com.intellij.openapi.ui.ComboBox
 import com.intellij.ui.JBSplitter
 import com.intellij.ui.ToolbarDecorator
 import com.intellij.ui.components.JBCheckBox
@@ -22,6 +23,7 @@ class StringLiteralNavConfigurable : Configurable {
 
     private var mainPanel: JPanel? = null
     private val featureEnabledCheckbox = JBCheckBox("Enable String Literal Navigation")
+    private val matchModeCombo = ComboBox(StringMatchMode.entries.toTypedArray())
     private val listModel = DefaultListModel<StringLiteralNavRule>()
     private val rulesList = JBList(listModel)
 
@@ -58,10 +60,17 @@ class StringLiteralNavConfigurable : Configurable {
         splitter.secondComponent = detailPanel
 
         val panel = JPanel(BorderLayout(0, 8))
-        panel.add(featureEnabledCheckbox, BorderLayout.NORTH)
+        val matchModePanel = JPanel(java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 4, 0))
+        matchModePanel.add(JBLabel("When no rule matches, find other string literals by:"))
+        matchModePanel.add(matchModeCombo)
+        val topPanel = JPanel(BorderLayout(0, 4))
+        topPanel.add(featureEnabledCheckbox, BorderLayout.NORTH)
+        topPanel.add(matchModePanel, BorderLayout.CENTER)
+        panel.add(topPanel, BorderLayout.NORTH)
         panel.add(splitter, BorderLayout.CENTER)
 
         featureEnabledCheckbox.addItemListener { dirty = true }
+        matchModeCombo.addItemListener { dirty = true }
 
         rulesList.selectionMode = ListSelectionModel.SINGLE_SELECTION
         rulesList.addListSelectionListener {
@@ -339,6 +348,7 @@ class StringLiteralNavConfigurable : Configurable {
         flushDetailToSelected()
         val state = StringLiteralNavSettingsState.getInstance()
         state.featureEnabled = featureEnabledCheckbox.isSelected
+        state.matchMode = matchModeCombo.item
         state.rules = (0 until listModel.size).map { listModel.getElementAt(it) }.toMutableList()
         dirty = false
     }
@@ -346,6 +356,7 @@ class StringLiteralNavConfigurable : Configurable {
     override fun reset() {
         val state = StringLiteralNavSettingsState.getInstance()
         featureEnabledCheckbox.isSelected = state.featureEnabled
+        matchModeCombo.item = state.matchMode
         listModel.clear()
         state.rules.forEach { orig ->
             val copy = StringLiteralNavRule().also { copy ->
