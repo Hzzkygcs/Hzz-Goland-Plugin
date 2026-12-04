@@ -33,6 +33,13 @@
                                  instance="com.hzz.tools.hzzhelper.settings.SmartGoToConfigurable"
                                  id="com.hzz.tools.hzzhelper.settings.SmartGoToConfigurable"
                                  displayName="Hzz-helper Smart GoTo"/>
+        <applicationService serviceImplementation="com.hzz.tools.hzzhelper.stringnav.StringLiteralNavSettingsState"/>
+        <applicationConfigurable parentId="tools"
+                                 instance="com.hzz.tools.hzzhelper.stringnav.StringLiteralNavConfigurable"
+                                 id="com.hzz.tools.hzzhelper.stringnav.StringLiteralNavConfigurable"
+                                 displayName="Hzz-helper String Literal Navigation"/>
+        <gotoDeclarationHandler implementation="com.hzz.tools.hzzhelper.stringnav.StringLiteralNavHandler"/>
+        <highlightingPassFactory implementation="com.hzz.tools.hzzhelper.stickylines.GoStickyLinesPassFactory"/>
     </extensions>
 
     <actions>

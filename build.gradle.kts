@@ -16,12 +16,14 @@ repositories {
 
 // Read more: https://plugins.jetbrains.com/docs/intellij/tools-intellij-platform-gradle-plugin.html
 dependencies {
+    testImplementation("junit:junit:4.13.2")
     intellijPlatform {
         goland("2025.2.4")
         testFramework(org.jetbrains.intellij.platform.gradle.TestFrameworkType.Platform)
 
         // Add plugin dependencies for compilation here, example:
         bundledPlugin("org.jetbrains.plugins.go")
+        testBundledPlugin("com.intellij.modules.json") // required by the Go plugin to load in tests
     }
 }
 
