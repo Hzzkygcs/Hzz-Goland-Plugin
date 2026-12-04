@@ -24,6 +24,7 @@ class StringLiteralNavConfigurable : Configurable {
     private var mainPanel: JPanel? = null
     private val featureEnabledCheckbox = JBCheckBox("Enable String Literal Navigation")
     private val matchModeCombo = ComboBox(StringMatchMode.entries.toTypedArray())
+    private val matchCaseCheckbox = JBCheckBox("Match case")
     private val listModel = DefaultListModel<StringLiteralNavRule>()
     private val rulesList = JBList(listModel)
 
@@ -45,6 +46,9 @@ class StringLiteralNavConfigurable : Configurable {
     private var dirty = false
     private var updatingDetail = false
 
+    /** Rule shown in the detail panel. The list selection has already moved on when its listener runs. */
+    private var editedRule: StringLiteralNavRule? = null
+
     override fun getDisplayName(): String = "Hzz-helper String Literal Navigation"
 
     override fun createComponent(): JComponent {
@@ -63,19 +67,25 @@ class StringLiteralNavConfigurable : Configurable {
         val matchModePanel = JPanel(java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 4, 0))
         matchModePanel.add(JBLabel("When no rule matches, find other string literals by:"))
         matchModePanel.add(matchModeCombo)
+        matchModePanel.add(matchCaseCheckbox)
         val topPanel = JPanel(BorderLayout(0, 4))
         topPanel.add(featureEnabledCheckbox, BorderLayout.NORTH)
         topPanel.add(matchModePanel, BorderLayout.CENTER)
+        topPanel.add(
+            JBLabel("To exclude files such as mocks and tests, set Blacklist Regex in Tools > Hzz-helper Smart GoTo."),
+            BorderLayout.SOUTH
+        )
         panel.add(topPanel, BorderLayout.NORTH)
         panel.add(splitter, BorderLayout.CENTER)
 
         featureEnabledCheckbox.addItemListener { dirty = true }
         matchModeCombo.addItemListener { dirty = true }
+        matchCaseCheckbox.addItemListener { dirty = true }
 
         rulesList.selectionMode = ListSelectionModel.SINGLE_SELECTION
         rulesList.addListSelectionListener {
             if (!it.valueIsAdjusting) {
-                flushDetailToSelected()
+                flushDetailToEditedRule()
                 loadDetailFromSelected()
             }
         }
@@ -284,10 +294,8 @@ class StringLiteralNavConfigurable : Configurable {
         targetRegexField.document.addDocumentListener(targetListener)
     }
 
-    private fun flushDetailToSelected() {
-        val idx = rulesList.selectedIndex
-        if (idx < 0 || idx >= listModel.size) return
-        val rule = listModel.getElementAt(idx)
+    private fun flushDetailToEditedRule() {
+        val rule = editedRule ?: return
         rule.name = nameField.text.ifBlank { "New Rule" }
         rule.enabled = enabledCheckbox.isSelected
         rule.viceVersa = viceVersaCheckbox.isSelected
@@ -299,6 +307,7 @@ class StringLiteralNavConfigurable : Configurable {
 
     private fun loadDetailFromSelected() {
         val idx = rulesList.selectedIndex
+        editedRule = if (idx in 0 until listModel.size) listModel.getElementAt(idx) else null
         updatingDetail = true
         try {
             if (idx < 0 || idx >= listModel.size) {
@@ -345,11 +354,13 @@ class StringLiteralNavConfigurable : Configurable {
     override fun isModified(): Boolean = dirty
 
     override fun apply() {
-        flushDetailToSelected()
+        flushDetailToEditedRule()
+        rulesList.repaint()
         val state = StringLiteralNavSettingsState.getInstance()
         state.featureEnabled = featureEnabledCheckbox.isSelected
         state.matchMode = matchModeCombo.item
-        state.rules = (0 until listModel.size).map { listModel.getElementAt(it) }.toMutableList()
+        state.matchCase = matchCaseCheckbox.isSelected
+        state.rules = (0 until listModel.size).map { listModel.getElementAt(it).copy() }.toMutableList()
         dirty = false
     }
 
@@ -357,17 +368,12 @@ class StringLiteralNavConfigurable : Configurable {
         val state = StringLiteralNavSettingsState.getInstance()
         featureEnabledCheckbox.isSelected = state.featureEnabled
         matchModeCombo.item = state.matchMode
+        matchCaseCheckbox.isSelected = state.matchCase
+        val selected = rulesList.selectedIndex
+        editedRule = null // discard unsaved edits instead of flushing them
         listModel.clear()
-        state.rules.forEach { orig ->
-            val copy = StringLiteralNavRule().also { copy ->
-                copy.name = orig.name
-                copy.enabled = orig.enabled
-                copy.viceVersa = orig.viceVersa
-                copy.sourceCondition = NavCondition().also { it.fileGlob = orig.sourceCondition.fileGlob; it.regex = orig.sourceCondition.regex }
-                copy.targetCondition = NavCondition().also { it.fileGlob = orig.targetCondition.fileGlob; it.regex = orig.targetCondition.regex }
-            }
-            listModel.addElement(copy)
-        }
+        state.rules.forEach { listModel.addElement(it.copy()) }
+        if (listModel.size > 0) rulesList.selectedIndex = selected.coerceIn(0, listModel.size - 1)
         loadDetailFromSelected()
         dirty = false
     }

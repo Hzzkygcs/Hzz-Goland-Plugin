@@ -1,7 +1,6 @@
 package com.hzz.tools.hzzhelper.stringnav
 
 import com.goide.psi.GoStringLiteral
-import com.hzz.tools.hzzhelper.settings.SmartGoToSettingsState
 import com.intellij.codeInsight.navigation.actions.GotoDeclarationHandler
 import com.intellij.openapi.actionSystem.DataContext
 import com.intellij.openapi.application.ReadAction
@@ -57,26 +56,14 @@ class StringLiteralNavHandler : GotoDeclarationHandler {
         // Handler results override native navigation, so leave literals that already lead somewhere (e.g. file paths).
         if (resolvesNatively(sourceElement.containingFile, offset)) return null
 
-        return StringOccurrenceSearch.find(stringPsi, state.matchMode, blacklistRegex())
-            .map { StringOccurrenceTarget(it) }
-            .takeIf { it.isNotEmpty() }
-            ?.toTypedArray()
+        if (!StringOccurrenceSearch.isSearchable(stringPsi)) return null
+        return arrayOf(StringOccurrencesTarget(stringPsi, editor))
     }
 
     private fun resolvesNatively(file: PsiFile, offset: Int): Boolean {
         val reference = file.findReferenceAt(offset) ?: return false
         return if (reference is PsiPolyVariantReference) reference.multiResolve(false).isNotEmpty()
         else reference.resolve() != null
-    }
-
-    private fun blacklistRegex(): Regex? {
-        val pattern = SmartGoToSettingsState.getInstance().implementationBlacklistRegex
-        if (pattern.isBlank()) return null
-        return try {
-            Regex(pattern)
-        } catch (_: PatternSyntaxException) {
-            null
-        }
     }
 
     override fun getActionText(context: DataContext): String? = null
@@ -117,6 +104,7 @@ class StringLiteralNavHandler : GotoDeclarationHandler {
         val basePath = project.basePath ?: return emptyList()
         val psiManager = PsiManager.getInstance(project)
         val results = mutableListOf<PsiElement>()
+        val blacklist = fileBlacklist()
         var tooBroad = false
 
         ProjectFileIndex.getInstance(project).iterateContent { vFile ->
@@ -126,6 +114,7 @@ class StringLiteralNavHandler : GotoDeclarationHandler {
             }
             val relPath = vFile.path.removePrefix(basePath).removePrefix("/")
             if (matcher != null && !matcher.matches(Paths.get(relPath))) return@iterateContent true
+            if (blacklist != null && blacklist.containsMatchIn(projectRelativePath(project, vFile))) return@iterateContent true
 
             val content = try {
                 VfsUtil.loadText(vFile)

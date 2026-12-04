@@ -13,4 +13,12 @@ class StringLiteralNavRule {
 
     @Tag("target")
     var targetCondition: NavCondition = NavCondition()
+
+    fun copy(): StringLiteralNavRule = StringLiteralNavRule().also {
+        it.name = name
+        it.enabled = enabled
+        it.viceVersa = viceVersa
+        it.sourceCondition = sourceCondition.copy()
+        it.targetCondition = targetCondition.copy()
+    }
 }

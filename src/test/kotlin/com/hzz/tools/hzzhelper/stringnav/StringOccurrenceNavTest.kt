@@ -1,11 +1,14 @@
 package com.hzz.tools.hzzhelper.stringnav
 
+import com.goide.psi.GoStringLiteral
 import com.hzz.tools.hzzhelper.settings.SmartGoToSettingsState
 import com.intellij.codeInsight.navigation.actions.GotoDeclarationAction
-import com.intellij.codeInsight.navigation.targetPresentation
 import com.intellij.openapi.actionSystem.IdeActions
 import com.intellij.openapi.fileEditor.FileEditorManager
+import com.intellij.openapi.util.Disposer
 import com.intellij.psi.PsiElement
+import com.intellij.psi.util.PsiTreeUtil
+import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.util.xmlb.XmlSerializer
 
@@ -16,6 +19,7 @@ class StringOccurrenceNavTest : BasePlatformTestCase() {
     override fun tearDown() {
         try {
             navSettings.matchMode = StringMatchMode.EXACT
+            navSettings.matchCase = true
             navSettings.rules = mutableListOf()
             goToSettings.implementationBlacklistRegex = "mock"
         } finally {
@@ -61,15 +65,22 @@ class StringOccurrenceNavTest : BasePlatformTestCase() {
         addOthers()
         myFixture.addFileToProject("rule.go", "package a\n\nfunc ruleTarget() {}\n")
         addRule("ruleTarget")
-        assertEmpty(clickOn("\"user<caret>_id\""))
-        val found = GotoDeclarationAction.findAllTargetElements(project, myFixture.editor, myFixture.caretOffset)
-        assertEquals(listOf("ruleTarget"), found.map { it.text })
+        myFixture.configureByText("a.go", "package a\n\nvar a = \"user<caret>_id\"\n")
+        assertEquals(listOf("ruleTarget"), declarations().map { it.text })
+    }
+
+    fun testBlacklistAppliesToRuleTargets() {
+        myFixture.addFileToProject("mocks/rule.go", "package mocks\n\nfunc ruleTarget() {}\n")
+        myFixture.addFileToProject("rule.go", "package a\n\nfunc ruleTarget() {}\n")
+        addRule("ruleTarget")
+        myFixture.configureByText("a.go", "package a\n\nvar a = \"user<caret>_id\"\n")
+        assertEquals(listOf("rule.go"), declarations().map { it.containingFile.name })
     }
 
     fun testImportKeepsNativeNavigation() {
         myFixture.addFileToProject("b.go", "package a\n\nvar b = \"fmt\"\n")
         myFixture.configureByText("a.go", "package a\n\nimport \"f<caret>mt\"\n")
-        assertEmpty(targets())
+        assertFalse(declarations().any { it is StringOccurrencesTarget })
     }
 
     fun testSingleOccurrenceIsOpenedDirectly() {
@@ -81,12 +92,35 @@ class StringOccurrenceNavTest : BasePlatformTestCase() {
         assertEquals(other.text.indexOf("\"user_id\""), editor.caretModel.offset)
     }
 
-    fun testPopupShowsSourceLineAndLocation() {
+    fun testOccurrenceShowsSourceLine() {
         addOthers()
         clickOn("\"user<caret>_id\"")
-        val presentation = targetPresentation(targets().first() as PsiElement)
-        assertEquals("var b = \"user_id\"", presentation.presentableText)
-        assertTrue(presentation.containerText, presentation.containerText.orEmpty().contains("b.go:3"))
+        assertEquals("var b = \"user_id\"", search().first().lineText)
+    }
+
+    fun testMatchCaseOption() {
+        myFixture.addFileToProject("b.go", "package a\n\nvar b = \"USER_ID\"\nvar c = \"My User_Id\"\n")
+        assertEmpty(clickOn("\"user<caret>_id\""))
+        navSettings.matchCase = false
+        assertEquals(listOf("b.go:3"), clickOn("\"user<caret>_id\""))
+        navSettings.matchMode = StringMatchMode.CONTAINS
+        assertEquals(listOf("b.go:3", "b.go:4"), clickOn("\"user<caret>_id\""))
+    }
+
+    fun testPopupTogglesRefreshListWithoutChangingSettings() {
+        addOthers()
+        myFixture.addFileToProject("d.go", "package a\n\nvar d = \"USER_ID\"\n")
+        clickOn("\"user<caret>_id\"")
+        val popup = StringOccurrencesPopup(literalAtCaret()!!, navSettings.matchOptions, search())
+        Disposer.register(testRootDisposable, popup)
+        assertEquals(2, popup.occurrences.size)
+        popup.exactMatch.doClick()
+        PlatformTestUtil.waitWithEventsDispatching("substring", { popup.occurrences.size == 3 }, 10)
+        popup.matchCase.doClick()
+        PlatformTestUtil.waitWithEventsDispatching("ignore case", { popup.occurrences.size == 4 }, 10)
+        popup.exactMatch.doClick()
+        PlatformTestUtil.waitWithEventsDispatching("exact, ignore case", { popup.occurrences.size == 3 }, 10)
+        assertEquals(StringMatchOptions(StringMatchMode.EXACT, true), navSettings.matchOptions)
     }
 
     fun testMatchModeIsPersisted() {
@@ -111,10 +145,16 @@ class StringOccurrenceNavTest : BasePlatformTestCase() {
 
     private fun clickOn(literal: String): List<String> {
         myFixture.configureByText("a.go", "package a\n\nvar a = $literal\n")
-        return targets().map { it.locationString.substringAfterLast('/') }
+        assertInstanceOf(declarations().single(), StringOccurrencesTarget::class.java)
+        return search().map { it.location.substringAfterLast('/') }
     }
 
-    private fun targets(): List<StringOccurrenceTarget> =
-        GotoDeclarationAction.findAllTargetElements(project, myFixture.editor, myFixture.caretOffset)
-            .filterIsInstance<StringOccurrenceTarget>()
+    private fun declarations(): List<PsiElement> =
+        GotoDeclarationAction.findAllTargetElements(project, myFixture.editor, myFixture.caretOffset).toList()
+
+    private fun literalAtCaret(): GoStringLiteral? =
+        PsiTreeUtil.getParentOfType(myFixture.file.findElementAt(myFixture.caretOffset), GoStringLiteral::class.java, false)
+
+    private fun search(): List<StringOccurrence> =
+        StringOccurrenceSearch.find(literalAtCaret()!!, navSettings.matchOptions)
 }
