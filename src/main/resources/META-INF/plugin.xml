@@ -36,6 +36,11 @@
                                  instance="com.hzz.tools.hzzhelper.stringnav.StringLiteralNavConfigurable"
                                  id="com.hzz.tools.hzzhelper.stringnav.StringLiteralNavConfigurable"
                                  displayName="Hzz-helper String Literal Navigation"/>
+        <applicationService serviceImplementation="com.hzz.tools.hzzhelper.profilesearch.ProfileSearchSettingsState"/>
+        <applicationConfigurable parentId="tools"
+                                 instance="com.hzz.tools.hzzhelper.profilesearch.ProfileSearchConfigurable"
+                                 id="com.hzz.tools.hzzhelper.profilesearch.ProfileSearchConfigurable"
+                                 displayName="Hzz-helper Search Profiles"/>
         <gotoDeclarationHandler implementation="com.hzz.tools.hzzhelper.stringnav.StringLiteralNavHandler"/>
         <highlightingPassFactory implementation="com.hzz.tools.hzzhelper.stickylines.GoStickyLinesPassFactory"/>
     </extensions>
@@ -55,6 +60,14 @@
             <keyboard-shortcut keymap="$default" first-keystroke="ctrl alt shift K"/>
             <keyboard-shortcut keymap="Mac OS X 10.5+" first-keystroke="ctrl alt shift C" replace-all="true"/>
             <keyboard-shortcut keymap="Mac OS X" first-keystroke="ctrl alt shift C" replace-all="true"/>
+        </action>
+        <action id="com.hzz.tools.hzzhelper.profilesearch.ProfileSearchAction"
+                class="com.hzz.tools.hzzhelper.profilesearch.ProfileSearchAction"
+                text="Find in Files with Profile..."
+                description="Find in files filtered by a search profile, optionally ignoring whitespace">
+            <add-to-group group-id="FindMenuGroup" anchor="after" relative-to-action="FindInPath"/>
+            <keyboard-shortcut keymap="Mac OS X 10.5+" first-keystroke="ctrl meta shift F"/>
+            <keyboard-shortcut keymap="Mac OS X" first-keystroke="ctrl meta shift F"/>
         </action>
     </actions>
 </idea-plugin>
