@@ -26,8 +26,6 @@
     <!-- Extensions defined by the plugin.
          Read more: https://plugins.jetbrains.com/docs/intellij/plugin-extension-points.html -->
     <extensions defaultExtensionNs="com.intellij">
-        <toolWindow id="MyToolWindow" factoryClass="com.hzz.tools.hzzhelper.MyToolWindowFactory"
-                    icon="AllIcons.Toolwindows.ToolWindowPalette"/>
         <applicationService serviceImplementation="com.hzz.tools.hzzhelper.settings.SmartGoToSettingsState"/>
         <applicationConfigurable parentId="tools"
                                  instance="com.hzz.tools.hzzhelper.settings.SmartGoToConfigurable"
@@ -48,6 +46,15 @@
                 text="Go to Declaration, Implementation, or Usages"
                 description="Custom action for smart navigation">
             <add-to-group group-id="GoToCodeGroup" anchor="after" relative-to-action="GotoImplementation"/>
+        </action>
+        <action id="com.hzz.tools.hzzhelper.actions.CopyAbsolutePathWithLineAction"
+                class="com.hzz.tools.hzzhelper.actions.CopyAbsolutePathWithLineAction"
+                text="Copy Absolute Path with Line Number"
+                description="Copy the absolute file path with the caret line (path:123) or selected line range (path:123-125)">
+            <add-to-group group-id="CopyReferencePopupGroup" anchor="last"/>
+            <keyboard-shortcut keymap="$default" first-keystroke="ctrl alt shift K"/>
+            <keyboard-shortcut keymap="Mac OS X 10.5+" first-keystroke="ctrl alt shift C" replace-all="true"/>
+            <keyboard-shortcut keymap="Mac OS X" first-keystroke="ctrl alt shift C" replace-all="true"/>
         </action>
     </actions>
 </idea-plugin>
